@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ponto Pro Premium Admin Completo</title>
+<style>
+body {margin:0;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#f0f4f8;}
+.app {max-width:480px;margin:auto;padding:16px;}
+.card {background:#fff;border-radius:25px;padding:20px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,0.12);transition: transform 0.25s, box-shadow 0.25s;}
+.card:hover {transform:translateY(-4px);box-shadow:0 15px 35px rgba(0,0,0,0.18);}
+h2,h3{text-align:center;margin:6px 0;color:#0d47a1;}
+label{font-weight:600;margin-top:10px;display:block;}
+input, select, button{width:100%;padding:14px;margin-top:6px;border-radius:20px;border:1px solid #cfd8dc;font-size:16px;box-sizing:border-box;}
+input:disabled{background:#f1f5f9;}
+button{background: linear-gradient(135deg,#4facfe,#00f2fe);color:#fff;border:none;font-weight:600;margin-top:12px;cursor:pointer;transition:0.25s;font-size:16px;}
+button:hover{opacity:0.92;}
+button.secondary{background:#78909c;}
+button.success{background:#22c55e;}
+button.danger{background:#ef4444;}
+.flex{display:flex;gap:10px;margin-top:10px;}
+.flex button{flex:1;font-size:16px;}
+.total{font-size:18px;font-weight:bold;text-align:center;background:#d1fae5;padding:14px;border-radius:20px;box-shadow:0 6px 15px rgba(0,0,0,0.1);margin-top:10px;}
+.reg{background:#e8f0fe;border-radius:16px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;font-weight:500;align-items:center;gap:5px;}
+canvas{margin-top:12px;border-radius:16px;}
+.admin-user{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:5px;}
+.admin-user input{width:28%;border-radius:14px;}
+.admin-buttons{display:flex;gap:5px;}
+.admin-buttons button{flex:1;font-size:13px;padding:8px;border-radius:14px;}
+.admin-week{margin-top:10px;padding:10px;border:1px dashed #4facfe;border-radius:16px;background:#f0f8ff;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<select id="langSelect">
+<option value="pt">🇧🇷 Português</option>
+<option value="es">🇪🇸 Español</option>
+<option value="en">🇺🇸 English</option>
+</select>
+
+<!-- LOGIN -->
+<div class="card" id="loginBox">
+<h2 id="loginTitle">🔒 Login</h2>
+<label id="labelUser">👤 Usuário</label>
+<input id="inputUser">
+<label id="labelPass">🔑 Senha</label>
+<input type="password" id="inputPass">
+<button id="btnLogin">✅ Entrar</button>
+<button class="secondary" id="btnCreate">➕ Criar conta</button>
+</div>
+
+<!-- APP -->
+<div id="appArea" style="display:none">
+
+<div class="card">
+<h2 id="appTitle">🕒 Ponto Pro</h2>
+<label id="labelDate">📅 Data</label>
+<input type="date" id="inputDate">
+<div class="flex">
+<button class="success" id="btnQuickIn">🟢 Entrada</button>
+<button class="secondary" id="btnQuickOut">🔵 Saída</button>
+</div>
+<label id="labelIn">⏰ Entrada</label>
+<input type="time" id="inputIn">
+<label id="labelOut">⏰ Saída</label>
+<input type="time" id="inputOut">
+<label id="labelRate">💰 Valor/hora</label>
+<input id="inputRate" disabled>
+<button id="btnSave">💾 Salvar</button>
+</div>
+
+<div class="card">
+<h3 id="weekTitle">📋 Semana</h3>
+<div class="flex">
+<button id="btnPrevWeek">◀</button>
+<button id="btnNextWeek">▶</button>
+</div>
+<div id="recordsList"></div>
+<div id="adminWeekPanel"></div>
+</div>
+
+<div class="card total" id="totalBox"></div>
+
+<div class="card">
+<h3 id="chartTitle">📊 Gráfico semanal</h3>
+<canvas id="chartHours" height="150"></canvas>
+<canvas id="chartEarnings" height="150"></canvas>
+</div>
+
+<div id="adminPanel"></div>
+
+<button class="danger" id="btnLogout">🚪 Sair</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// TEXTOS MULTI-IDIOMA
+const TEXTS={
+pt:{login:"🔒 Login",user:"👤 Usuário",pass:"🔑 Senha",enter:"✅ Entrar",create:"➕ Criar conta",
+app:"🕒 Ponto Pro",date:"📅 Data",in:"⏰ Entrada",out:"⏰ Saída",rate:"💰 Valor/hora",
+save:"💾 Salvar",week:"📋 Semana",chart:"📊 Gráfico semanal",exit:"🚪 Sair",invalid:"❌ Login inválido",
+admin:"🛠 Painel Admin",reset:"🔑 Resetar",delete:"🗑 Deletar",fill:"⚠ Preencha todos os campos",
+exitgt:"⚠ Saída deve ser maior que entrada",adminWeek:"🗂 Todos os registros",edit:"✏️ Edit"},
+en:{login:"🔒 Login",user:"👤 User",pass:"🔑 Password",enter:"✅ Login",create:"➕ Create account",
+app:"🕒 Time Tracker",date:"📅 Date",in:"⏰ Entry",out:"⏰ Exit",rate:"💰 Hourly rate",
+save:"💾 Save",week:"📋 Week",chart:"📊 Weekly chart",exit:"🚪 Logout",invalid:"❌ Invalid login",
+admin:"🛠 Admin Panel",reset:"🔑 Reset",delete:"🗑 Delete",fill:"⚠ Fill all fields",
+exitgt:"⚠ Exit must be after entry",adminWeek:"🗂 All records",edit:"✏️ Edit"},
+es:{login:"🔒 Login",user:"👤 Usuario",pass:"🔑 Contraseña",enter:"✅ Entrar",create:"➕ Crear cuenta",
+app:"🕒 Control Horario",date:"📅 Fecha",in:"⏰ Entrada",out:"⏰ Salida",rate:"💰 Valor/hora",
+save:"💾 Guardar",week:"📋 Semana",chart:"📊 Gráfico semanal",exit:"🚪 Salir",invalid:"❌ Login inválido",
+admin:"🛠 Panel Admin",reset:"🔑 Resetear",delete:"🗑 Eliminar",fill:"⚠ Complete todos los campos",
+exitgt:"⚠ Salida debe ser mayor que entrada",adminWeek:"🗂 Todos los registros",edit:"✏️ Edit"}
+};
+
+let lang=localStorage.lang||"pt";
+let users=JSON.parse(localStorage.users||"[]");
+let records=JSON.parse(localStorage.records||"[]");
+let currentUser=null;
+let userWeekOffset=0;
+let adminWeekOffset=0;
+let chartHours=null,chartEarnings=null;
+
+// Inicializa admin padrão
+if(!users.find(u=>u.admin)){
+  users.push({name:"admin",pass:"1234",rate:20,admin:true});
+  localStorage.users=JSON.stringify(users);
+}
+
+// Idioma
+function applyLang(){
+  for(let id in TEXTS[lang]){
+    const el=document.getElementById(id);
+    if(el) el.innerText=TEXTS[lang][id];
+  }
+}
+document.getElementById("langSelect").value=lang;
+document.getElementById("langSelect").addEventListener("change",e=>{lang=e.target.value;localStorage.lang=lang;applyLang();});
+applyLang();
+
+// ELEMENTOS
+const inputUser=document.getElementById("inputUser");
+const inputPass=document.getElementById("inputPass");
+const btnLogin=document.getElementById("btnLogin");
+const btnCreate=document.getElementById("btnCreate");
+const inputDate=document.getElementById("inputDate");
+const inputIn=document.getElementById("inputIn");
+const inputOut=document.getElementById("inputOut");
+const inputRate=document.getElementById("inputRate");
+const btnQuickIn=document.getElementById("btnQuickIn");
+const btnQuickOut=document.getElementById("btnQuickOut");
+const btnSave=document.getElementById("btnSave");
+const btnPrevWeek=document.getElementById("btnPrevWeek");
+const btnNextWeek=document.getElementById("btnNextWeek");
+const btnLogout=document.getElementById("btnLogout");
+
+// EVENTOS
+btnLogin.addEventListener("click",login);
+btnCreate.addEventListener("click",createUser);
+btnQuickIn.addEventListener("click",()=>inputIn.value=new Date().toTimeString().slice(0,5));
+btnQuickOut.addEventListener("click",()=>inputOut.value=new Date().toTimeString().slice(0,5));
+btnSave.addEventListener("click",saveRecord);
+btnPrevWeek.addEventListener("click",()=>{currentUser.admin?adminWeekOffset--:userWeekOffset--;renderApp();});
+btnNextWeek.addEventListener("click",()=>{currentUser.admin?adminWeekOffset++:userWeekOffset++;renderApp();});
+btnLogout.addEventListener("click",()=>location.reload());
+
+// LOGIN
+function login(){
+  const u=inputUser.value.trim();
+  const p=inputPass.value.trim();
+  const user=users.find(x=>x.name===u && x.pass===p);
+  if(!user){alert(TEXTS[lang].invalid);return;}
+  currentUser=user;
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("appArea").style.display="block";
+  inputRate.value=currentUser.rate;
+  inputDate.valueAsDate=new Date();
+  renderApp();
+}
+
+// CRIAR USUÁRIO
+function createUser(){
+  const n=prompt(TEXTS[lang].user); if(!n)return;
+  const p=prompt(TEXTS[lang].pass); if(!p)return;
+  const r=parseFloat(prompt(TEXTS[lang].rate)); if(isNaN(r)) return;
+  users.push({name:n,pass:p,rate:r,admin:false});
+  localStorage.users=JSON.stringify(users);
+  alert("✅ Conta criada!");
+}
+
+// SALVAR REGISTRO
+function saveRecord(){
+  const d=inputDate.value, entrada=inputIn.value, saida=inputOut.value;
+  if(!d||!entrada||!saida){alert(TEXTS[lang].fill); return;}
+  const start=new Date(`${d}T${entrada}`), end=new Date(`${d}T${saida}`);
+  if(end<=start){alert(TEXTS[lang].exitgt);return;}
+  const h=(end-start)/36e5;
+  records.push({id:Date.now(),user:currentUser.name,date:d,entrada,saida,h,val:h*currentUser.rate});
+  localStorage.records=JSON.stringify(records);
+  renderApp();
+}
+
+// RENDER APP
+function renderApp(){
+  const recordsList=document.getElementById("recordsList");
+  const totalBox=document.getElementById("totalBox");
+  const adminPanel=document.getElementById("adminPanel");
+  const adminWeekPanel=document.getElementById("adminWeekPanel");
+  recordsList.innerHTML="";
+  totalBox.innerHTML="";
+  adminPanel.innerHTML="";
+  adminWeekPanel.innerHTML="";
+  let sumH=0,sumV=0;
+  const now=new Date();
+  const offset=currentUser.admin?adminWeekOffset:userWeekOffset;
+  now.setDate(now.getDate()+offset*7);
+  const startWeek=new Date(now); startWeek.setDate(now.getDate()-now.getDay());
+  const endWeek=new Date(startWeek); endWeek.setDate(startWeek.getDate()+6);
+
+  // FILTRAR REGISTROS
+  let displayRecords=currentUser.admin?records:records.filter(r=>r.user===currentUser.name);
+
+  displayRecords.forEach(r=>{
+    const d=new Date(r.date);
+    if(d>=startWeek && d<=endWeek){
+      sumH+=r.h; sumV+=r.val;
+      if(currentUser.admin && r.user!=="admin"){
+        recordsList.innerHTML+=`<div class="reg">👤 ${r.user} | 📅 ${r.date} | ⏱ ${r.h.toFixed(2)}h | 💰 R$ ${r.val.toFixed(2)}
+        <button class="danger" onclick="deleteRecord(${r.id})">🗑</button></div>`;
+      } else {
+        recordsList.innerHTML+=`<div class="reg">📅 ${r.date} | ⏱ ${r.h.toFixed(2)}h | 💰 R$ ${r.val.toFixed(2)}
+        <button class="danger" onclick="deleteRecord(${r.id})">🗑</button></div>`;
+      }
+    }
+  });
+
+  totalBox.innerHTML=`Total: ${sumH.toFixed(2)}h | 💰 R$ ${sumV.toFixed(2)}`;
+
+  // GRÁFICOS
+  const labels=displayRecords.filter(r=>{const d=new Date(r.date); return d>=startWeek && d<=endWeek;}).map(r=>r.date);
+  const hoursData=displayRecords.filter(r=>{const d=new Date(r.date); return d>=startWeek && d<=endWeek;}).map(r=>r.h);
+  const earningsData=displayRecords.filter(r=>{const d=new Date(r.date); return d>=startWeek && d<=endWeek;}).map(r=>r.val);
+
+  if(chartHours) chartHours.destroy();
+  if(chartEarnings) chartEarnings.destroy();
+  chartHours=new Chart(document.getElementById("chartHours"),{type:"bar",data:{labels,datasets:[{label:"Horas",data:hoursData,backgroundColor:"#4facfe"}]},options:{responsive:true}});
+  chartEarnings=new Chart(document.getElementById("chartEarnings"),{type:"bar",data:{labels,datasets:[{label:"Ganhos",data:earningsData,backgroundColor:"#22c55e"}]},options:{responsive:true}});
+
+  // PAINEL ADMIN
+  if(currentUser.admin){
+    adminPanel.innerHTML="<div class='card'><h3>"+TEXTS[lang].admin+"</h3>";
+    users.filter(u=>!u.admin).forEach(u=>{
+      adminPanel.innerHTML+=`<div class="admin-user"><span>👤 ${u.name}</span>
+      <input type="number" value="${u.rate}" onchange="updateRate('${u.name}',this.value)">
+      <div class="admin-buttons">
+      <button onclick="resetPassword('${u.name}')">${TEXTS[lang].reset}</button>
+      <button onclick="deleteUser('${u.name}')">${TEXTS[lang].delete}</button>
+      </div></div>`;
+    });
+    adminPanel.innerHTML+="</div>";
+
+    // SEMANA ADMIN
+    adminWeekPanel.innerHTML="<div class='card admin-week'><h3>"+TEXTS[lang].adminWeek+"</h3>";
+    records.filter(r=>r.user!=="admin").forEach(r=>{
+      const d=new Date(r.date);
+      if(d>=startWeek && d<=endWeek){
+        adminWeekPanel.innerHTML+=`<div class="reg">👤 ${r.user} | 📅 ${r.date} | ⏱ ${r.h.toFixed(2)}h | 💰 R$ ${r.val.toFixed(2)}
+        <button class="danger" onclick="deleteRecord(${r.id})">🗑</button></div>`;
+      }
+    });
+    adminWeekPanel.innerHTML+="</div>";
+  }
+}
+
+// FUNÇÕES ADMIN
+function updateRate(name,value){const u=users.find(x=>x.name===name); u.rate=parseFloat(value); localStorage.users=JSON.stringify(users); renderApp();}
+function resetPassword(name){const newPass=prompt("Nova senha para "+name); if(!newPass)return; const u=users.find(x=>x.name===name); u.pass=newPass; localStorage.users=JSON.stringify(users); alert("✅ Senha alterada!");}
+function deleteUser(name){if(!confirm("Deletar usuário "+name+"?")) return; users=users.filter(x=>x.name!==name); records=records.filter(r=>r.user!==name); localStorage.users=JSON.stringify(users); localStorage.records=JSON.stringify(records); renderApp();}
+
+// DELETAR REGISTRO
+function deleteRecord(id){records=records.filter(r=>r.id!==id); localStorage.records=JSON.stringify(records); renderApp();}
+</script>
+</body>
+</html>
